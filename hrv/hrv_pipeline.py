@@ -3,7 +3,9 @@ import os
 from typing import Dict
 
 INPUT_DIR="./hrv/data"
-OUTPUT_DIR="output"
+OUTPUT_DIR="./hrv/output"
+os.makedirs(OUTPUT_DIR, exist_ok=True)
+
 SUMMARY_PATH = os.path.join(OUTPUT_DIR, "hrv_summary.csv")
 
 
@@ -23,6 +25,8 @@ from write_output import (show_file_path,
                           print_state,
                           write_summary,
                           type_error)
+
+from plots import make_plots
 
 def load_data(file_path: str) -> list[float]:
     """Load intervals from a file."""
@@ -52,12 +56,10 @@ def analysis(sample_id: str, file_path: str) -> Dict:
     print_descriptive_metrics(descriptive_metrics)
 
     fourier_axis = IntervalProcessing.generate_time_axis(filtered_data)
-    #print(fourier_axis)
     fourier_transform_results = IntervalProcessing.fourier_transform(fourier_axis["filtered_data_series"])
-    #print(fourier_transform_results)
+
 
     spectrum_mectrics = obtain_spectrum_metrics(filtered_data)
-    #print(spectrum_mectrics)
     print_spectrum_metrics(spectrum_mectrics)
 
     frequency_metrics = obtain_frequency_metrics(fourier_transform_results["fData"], fourier_transform_results["frequency"], filtered_data)
@@ -65,6 +67,14 @@ def analysis(sample_id: str, file_path: str) -> Dict:
 
     state = IntervalProcessing.state_classification(descriptive_metrics["sdnn"], spectrum_mectrics["stress_index"])
     print_state(state)
+
+    make_plots(descriptive_metrics,
+               fourier_transform_results,
+               fourier_axis,
+               sample_id,
+               filtered_data,
+               OUTPUT_DIR
+    )
 
     return {
     "subject": sample_id,

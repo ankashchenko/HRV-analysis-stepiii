@@ -93,16 +93,16 @@ def draw_spectrum(path, cuttedData, fDataNormalised):
     plt.close()
     return
 
-OUTPUT_DIR="./output"
 
-def make_output_path(sample_id: str) -> Dict:
+
+def make_output_path(sample_id: str, output_dir: str) -> Dict:
     """ """
-    histogram_path = os.path.join(OUTPUT_DIR, f"{sample_id}_hrv_hist.png")
-    autocorrelation_path = os.path.join(OUTPUT_DIR, f"{sample_id}_hrv_acf.png")
-    scatter_path = os.path.join(OUTPUT_DIR, f"{sample_id}_hrv_scatter.png")
-    rhythmogram_path = os.path.join(OUTPUT_DIR, f"{sample_id}_hrv_rhythmogram.png")
-    pulsogram_path = os.path.join(OUTPUT_DIR, f"{sample_id}_hrv_pulsogram.png")
-    spectrum_path = os.path.join(OUTPUT_DIR, f"{sample_id}_hrv_spectrum.png")
+    histogram_path = os.path.join(output_dir, f"hrv_hist_{sample_id}.png")
+    autocorrelation_path = os.path.join(output_dir, f"hrv_acf_{sample_id}.png")
+    scatter_path = os.path.join(output_dir, f"hrv_scatter_{sample_id}.png")
+    rhythmogram_path = os.path.join(output_dir, f"hrv_rhythmogram_{sample_id}.png")
+    pulsogram_path = os.path.join(output_dir, f"hrv_pulsogram_{sample_id}.png")
+    spectrum_path = os.path.join(output_dir, f"hrv_spectrum_{sample_id}.png")
 
     return {"histogram_path": histogram_path, 
             "autocorrelation_path": autocorrelation_path,
@@ -115,16 +115,17 @@ def make_output_path(sample_id: str) -> Dict:
 
 
 
-def draw_plots(decriprive_metrics: Dict,
+def make_plots(descriprive_metrics: Dict,
                fourier_transform_results: Dict,
                fourier_axis: Dict,
                sample_id: str,
-               filtered_data) -> None:
+               filtered_data,
+               output_dir: str) -> None:
     """ """
 
-    paths = make_output_path(sample_id)
+    paths = make_output_path(sample_id, output_dir)
     draw_histogram(paths["histogram_path"], filtered_data)
-    draw_autocorrelation(paths["autocorrelation_path"], filtered_data, decriprive_metrics["mean"])
+    draw_autocorrelation(paths["autocorrelation_path"], filtered_data, descriprive_metrics["mean"])
     draw_scatter(paths["scatter_path"], filtered_data)
     draw_pulsogram(paths["pulsogram_path"], fourier_axis["time_axis"], fourier_axis["filtered_data_series"])
     draw_rhythmogram(paths["rhythmogram_path"], fourier_axis["time_axis"], fourier_axis["filtered_data_series"])
