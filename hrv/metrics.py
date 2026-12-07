@@ -79,11 +79,11 @@ def obtain_spectrum_metrics(filtered_data: List) -> Dict:
             variation_range_value += 50
     variation_range = np.round(variation_range_value, DECIMAL_PLACES)
 
-    index_of_regulatory_strain = np.round((mode_amplitude / (2 * REFERENCE_MODE * variation_range) * 1000000), DECIMAL_PLACES)
+    stress_index = np.round((mode_amplitude / (2 * REFERENCE_MODE * variation_range) * 1000000), DECIMAL_PLACES)
     return {"mode_amplitude": mode_amplitude,
             "mode": REFERENCE_MODE,
             "variation_range": variation_range,
-            "index_of_regulatory_strain": index_of_regulatory_strain}
+            "stress_index": stress_index}
 
 
 def obtain_frequency_metrics(fData, frequency, filtered_data) -> Dict:
@@ -129,7 +129,7 @@ def obtain_frequency_metrics(fData, frequency, filtered_data) -> Dict:
 
     hurstIndex = np.round(nolds.hurst_rs(filtered_data, fit="poly"), DECIMAL_PLACES)
     fluctuation = nolds.dfa(filtered_data)
-    stress_index = np.round((lf / hf), DECIMAL_PLACES)
+    lf_hf = np.round((lf / hf), DECIMAL_PLACES)
 
     return {"all": np.round(all, DECIMAL_PLACES),
             "hf_all": np.round(hf / all, DECIMAL_PLACES),
@@ -140,5 +140,5 @@ def obtain_frequency_metrics(fData, frequency, filtered_data) -> Dict:
             "vagosympathetic_intersaction_idx": np.round(lf / hf, DECIMAL_PLACES),
             "NC_activation_idx":  np.round(lf / vlf, DECIMAL_PLACES),
             "fluctuation": np.round(fluctuation, DECIMAL_PLACES),
-            "stress_index": stress_index, 
+            "lf_hf": lf_hf, 
             "hurstIndex": hurstIndex}

@@ -21,7 +21,8 @@ from write_output import (show_file_path,
                           print_spectrum_metrics, 
                           print_summary,
                           print_state,
-                          write_summary)
+                          write_summary,
+                          type_error)
 
 def load_data(file_path: str) -> list[float]:
     """Load intervals from a file."""
@@ -51,15 +52,18 @@ def analysis(sample_id: str, file_path: str) -> Dict:
     print_descriptive_metrics(descriptive_metrics)
 
     fourier_axis = IntervalProcessing.generate_time_axis(filtered_data)
-    fourier_transform_results = IntervalProcessing.fourier_transform(fourier_axis["time_axis"], fourier_axis["filtered_data_series"])
+    #print(fourier_axis)
+    fourier_transform_results = IntervalProcessing.fourier_transform(fourier_axis["filtered_data_series"])
+    #print(fourier_transform_results)
 
     spectrum_mectrics = obtain_spectrum_metrics(filtered_data)
+    #print(spectrum_mectrics)
     print_spectrum_metrics(spectrum_mectrics)
 
     frequency_metrics = obtain_frequency_metrics(fourier_transform_results["fData"], fourier_transform_results["frequency"], filtered_data)
     print_frequency_metrics(frequency_metrics)
 
-    state = IntervalProcessing.state_classification(descriptive_metrics["sdnn"], spectrum_mectrics["index_of_regulatory_strain"])
+    state = IntervalProcessing.state_classification(descriptive_metrics["sdnn"], spectrum_mectrics["stress_index"])
     print_state(state)
 
     return {
@@ -67,10 +71,10 @@ def analysis(sample_id: str, file_path: str) -> Dict:
     "mean": descriptive_metrics["mean"],
     "sdnn": descriptive_metrics["sdnn"],
     "rmssd": descriptive_metrics["rmssd"],
-    "index_of_regulatory_strain": spectrum_mectrics["index_of_regulatory_strain"],
-    "stress_index": frequency_metrics["stress_index"],
+    "lf_hf": frequency_metrics["lf_hf"],
+    "stress_index": spectrum_mectrics["stress_index"],
     "hurst": frequency_metrics["hurstIndex"],
-    "state": state["state"]
+    "state": state
     }
 
 
@@ -86,7 +90,7 @@ def main():
             results.append(result)
             
         except Exception as error:
-            #print("Ошибка анализа:", error)
+            type_error(error)
             continue
 
     summary = write_summary(results, SUMMARY_PATH)

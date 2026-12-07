@@ -69,9 +69,9 @@ def print_state(state):
 def print_spectrum_metrics(spectrum_metrics: Dict) -> None:
     """ """
     print("Амплитуда моды: ", spectrum_metrics["mode_amplitude"])
-    print("Мода: ", spectrum_metrics["REFERENCE_MODE"])
+    print("Мода: ", spectrum_metrics["mode"])
     print("Вариационный размах: ", spectrum_metrics["variation_range"])
-    print("Индекс напряжения регуляторных систем: ", spectrum_metrics["index_of_regulatory_strain"])
+    print("Индекс напряжения регуляторных систем: ", spectrum_metrics["stress_index"])
     return
 
 
@@ -89,4 +89,9 @@ def print_summary(summary):
     """ """
     print("=====  Сводка  =====")
     print(summary.to_string())
+    return
+
+
+def type_error(error):
+    print("Ошибка анализа:", error)
     return

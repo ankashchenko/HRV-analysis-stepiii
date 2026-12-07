@@ -79,7 +79,7 @@ class IntervalProcessing:
     def generate_time_axis(filtered_data: List[float]) -> Dict:
         """ """
 
-        filtered_data_series = pd.Series(filtered_data)
+        filtered_data_series = pd.DataFrame(filtered_data)[0]
         time_axis = []
         currentTimeStamp = 0
         for record in filtered_data_series:
@@ -120,21 +120,18 @@ class IntervalProcessing:
 
 
     @staticmethod
-    def state_classification(sdnn: float, index_of_regulatory_strain: float) -> Dict:
+    def state_classification(sdnn: float, stress_index: float) -> str:
         """
         Classify the physiological state based on SDNN and the
         index of regulatory strain.
 
         Args:
             sdnn: Standard deviation of NN intervals (SDNN), in milliseconds.
-            index_of_regulatory_strain: Baevsky's index of regulatory strain
+            stress_index: Baevsky's index of regulatory strain
                 (conventional units).
 
         Returns:
-            Dict: Physiological state classification, combining HRV
-                variability and regulatory strain:
-                - Reduced, normal, or increased variability.
-                - Strain or relaxation, when applicable.
+            str:
         """
         # SDNN thresholds (ms)
         SDNN_LOW_THRESHOLD = 70
@@ -151,8 +148,8 @@ class IntervalProcessing:
         else:
             state = "повышенная вариабельность"
 
-        if index_of_regulatory_strain > IN_STRAIN_THRESHOLD:
+        if stress_index > IN_STRAIN_THRESHOLD:
             state = state + ", напряжение"
-        elif index_of_regulatory_strain < IN_RELAXATION_THRESHOLD:
+        elif stress_index < IN_RELAXATION_THRESHOLD:
             state = state + ", расслабление"
-        return {"state": state}
+        return state
