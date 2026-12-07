@@ -136,5 +136,5 @@ def obtain_frequency_metrics(
         "NC_activation_idx": np.round(lf / vlf, DECIMAL_PLACES),
         "fluctuation": np.round(fluctuation, DECIMAL_PLACES),
         "lf_hf": lf_hf,
-        "hurstIndex": hurstindex,
+        "hurstindex": hurstindex,
     }

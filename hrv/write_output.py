@@ -38,7 +38,7 @@ def print_frequency_metrics(frequency_metrics: dict) -> None:
         frequency_metrics["vagosympathetic_intersaction_idx"],
     )
     print("Индекс активации подкорковых нервных центров: ", frequency_metrics["NC_activation_idx"])
-    print("Индекс Херста: ", frequency_metrics["hurstIndex"])
+    print("Индекс Херста: ", frequency_metrics["hurstindex"])
     print("Показатель флуктуации a", frequency_metrics["fluctuation"])
 
 
@@ -70,5 +70,8 @@ def print_summary(summary: pd.DataFrame) -> None:
 
 
 def type_error(error: Exception) -> None:
-    """Prints error."""
-    print("Ошибка анализа:", error)
+    """Print a readable error message."""
+    if isinstance(error, FileNotFoundError):
+        print(f"Файл не найден: {error.filename}")
+    else:
+        print(f"Ошибка анализа: {error}")

@@ -144,6 +144,6 @@ def make_plots(
     )
     draw_spectrum(
         paths["spectrum_path"],
-        fourier_transform_results["cuttedData"],
-        fourier_transform_results["fDataNormalised"],
+        fourier_transform_results["cutteddata"],
+        fourier_transform_results["fdatanormalised"],
     )

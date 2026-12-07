@@ -62,7 +62,7 @@ def analysis(sample_id: str, file_path: Path) -> dict[str, str | float]:
     print_spectrum_metrics(spectrum_mectrics)
 
     frequency_metrics = obtain_frequency_metrics(
-        fourier_transform_results["fData"], fourier_transform_results["frequency"], filtered_data
+        fourier_transform_results["fdata"], fourier_transform_results["frequency"], filtered_data
     )
     print_frequency_metrics(frequency_metrics)
 
