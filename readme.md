@@ -1,6 +1,6 @@
 # Тренажёр по рефакторингу
 
-Скрипт [hrv_analysis.py](hrv/hrv_analysis.py) обрабатывает ряды чисел (интервалы между ударами сердца, мс) 
+Скрипт [hrv_pipeline.py](hrv/hrv_pipeline.py) обрабатывает ряды чисел (интервалы между ударами сердца, мс) 
 для нескольких испытуемых и печатает результаты. 
 Разбираться в предметной области не нужно: работайте с ним как с чужим кодом, который достался вам по наследству.
 
@@ -8,7 +8,7 @@
 
 | Файл | Что это |
 |---|---|
-| [hrv_analysis.py](hrv/hrv_analysis.py) | исходный скрипт |
+| [hrv_pipeline.py](hrv/hrv_pipeline.py) | скрипт пайплайна |
 | `data/subject_*.csv` | входные данные |
 | [data/expected_output.txt](hrv/data/expected_output.txt) | эталонный вывод исходного скрипта |
 
@@ -18,7 +18,7 @@
 
 ```bash
 uv sync
-uv run python hrv/hrv_analysis.py
+uv run python hrv/hrv_pipeline.py
 ```
 
 Перед первым запуском создайте в корне папку `output`
