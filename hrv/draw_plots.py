@@ -6,7 +6,7 @@ import matplotlib.pyplot as plt
 import os
 from matplotlib.patches import Ellipse
 
-
+REFERENCE_MODE = 975
 HISTOGRAM_LOWER_LIMIT = 400
 HISTOGRAM_UPPER_LIMIT = 1300
 HISTOGRAM_STEP = 50
@@ -14,35 +14,28 @@ HISTOGRAM_PARAMETERS = range(HISTOGRAM_LOWER_LIMIT,
                              HISTOGRAM_UPPER_LIMIT,
                              HISTOGRAM_STEP)
 
-
-
-
-
-
 def draw_histogram(sample_id, filtered_data):
     OUTPUT_HISTOGRAM_PATH = os.path.join("output", sample_id, "hrv_hist.png")
     os.makedirs(os.path.join("output", sample_id), exist_ok=True)
     plt.figure(figsize=(20, 8))
-    histogram_data = plt.hist(filtered_data, bins=HISTOGRAM_PARAMETERS)
+    plt.hist(filtered_data, bins=HISTOGRAM_PARAMETERS)
     plt.savefig(OUTPUT_HISTOGRAM_PATH)
     plt.close()
-    return histogram_data
+    return
 
 
-
-def draw_autocorrelation(sample_id, filtered_data, MEAN):
+def draw_autocorrelation(sample_id, filtered_data, mean):
     OUTPUT_AUTOCORRELATION_PATH = os.path.join("output", sample_id, "hrv_acf.png")
     os.makedirs(os.path.join("output", sample_id), exist_ok=True)
     plt.figure(figsize=(60, 30))
     x = np.asarray(filtered_data, dtype=float)
-    x = x - MEAN
+    x = x - mean
     acf = np.correlate(x, x, mode="full")[len(x) - 1:] / np.sum(x**2)
     plt.stem(range(129), acf[:129]) # 129?? const??
     plt.savefig(OUTPUT_AUTOCORRELATION_PATH)
     plt.close()
     print("Автокорреляция, сдвиг 1: ", np.round(acf[1], 2))
     return
-
 
 
 def draw_scatter(sample_id, filtered_data):
@@ -62,7 +55,7 @@ def draw_scatter(sample_id, filtered_data):
 
     ax = plt.gca()
 
-    center = np.array([975, 975])
+    center = np.array([REFERENCE_MODE, REFERENCE_MODE])
 
     ellipse = Ellipse(
         xy=center, width=300, height=110, edgecolor="r", fc="None", ls="solid", lw=3, angle=45
@@ -74,33 +67,24 @@ def draw_scatter(sample_id, filtered_data):
     return
 
 
-
-
-def draw_rhythmogram(sample_id, y, x):
+def draw_rhythmogram(sample_id, time_axis, filtered_data_series):
     OUTPUT_RHYTHMOGRAM = os.path.join("output", sample_id, "hrv_rhythmogram.png")
     os.makedirs(os.path.join("output", sample_id), exist_ok=True)
-    # y = filtered_data
-    # x = []
-    # currentTimeStamp = 0
-
-    # for record in y:
-    #     x.append(currentTimeStamp / 1000)
-    #     currentTimeStamp += record
-
     plt.figure(figsize=(20, 8))
-    plt.scatter(x, y)
-    plt.plot(x, y)
+    plt.scatter(time_axis, filtered_data_series)
+    plt.plot(time_axis, filtered_data_series)
     plt.title("Кардиоритмограмма")
     plt.savefig(OUTPUT_RHYTHMOGRAM)
     plt.close()
     return
 
+
 from scipy.interpolate import CubicSpline
-def draw_pulsogram(sample_id, x, y):
+def draw_pulsogram(sample_id, time_axis, filtered_data_series):
     OUTPUT_PULSOGRAM = os.path.join("output", sample_id, "hrv_pulsogram.png")
     os.makedirs(os.path.join("output", sample_id), exist_ok=True)
-    xnew = np.arange(0, x[len(x) - 1], 3)
-    f2 = CubicSpline(x, y)
+    xnew = np.arange(0, time_axis[len(time_axis) - 1], 3)
+    f2 = CubicSpline(time_axis, filtered_data_series)
     ynew = f2(xnew)
 
     plt.figure(figsize=(20, 8))
@@ -110,7 +94,6 @@ def draw_pulsogram(sample_id, x, y):
     plt.savefig(OUTPUT_PULSOGRAM)
     plt.close()
     return
-
 
 
 def draw_spectrum(sample_id, cuttedData, fDataNormalised):
