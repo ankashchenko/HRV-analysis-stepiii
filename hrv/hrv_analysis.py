@@ -2,6 +2,7 @@ import pandas as pd
 import numpy as np
 import math
 import matplotlib
+import os
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -9,180 +10,148 @@ from matplotlib.patches import Ellipse
 from scipy.interpolate import CubicSpline
 import nolds
 
-files = [
-    "./hrv/data/subject_01.csv",
-    "./hrv/data/subject_02.csv",
-    "./hrv/data/subject_03.csv",
-    "./hrv/data/subject_04.csv",
-]
+INPUT_DIR="./hrv/data"
+UPPER_RANGE = 2000
+LOWER_RANGE = 300
+DECIMAL_PLACES = 2
+REFERENCE_MODE = 975
+RELATIVE_DEVIATION_THRESHOLD = 0.2
 
-names = []
-means = []
-sdnns = []
-rmssds = []
-stress = []
-lfhf = []
-hurst = []
-states = []
 
-for f in files:
-    print("=====", f, "=====")
+HISTOGRAM_LOWER_LIMIT = 400
+HISTOGRAM_UPPER_LIMIT = 1300
+HISTOGRAM_STEP = 50
+HISTOGRAM_PARAMETERS = range(HISTOGRAM_LOWER_LIMIT,
+                             HISTOGRAM_UPPER_LIMIT,
+                             HISTOGRAM_STEP)
+
+
+# read input
+
+def load_data(sample_id):
+    sample_data_path = os.path.join("hrv", "data", f"{sample_id}.csv") # INPUT_DIR
+    # print(sample_data_path)
     try:
-        raw = pd.read_csv(f, header=None)[0]
+        with open(sample_data_path, "r") as input_file:
+            INITIAL_VALUES = input_file.readlines()
+            accepted_values = [int(value.strip()) for value in INITIAL_VALUES
+                                    if (int(value.strip()) <= UPPER_RANGE) and
+                                        (int(value.strip()) >= LOWER_RANGE)]
+            
+            INITIAL_LENGTH = len(INITIAL_VALUES)
+            ACCEPTED_VALUES_LENGTH = len(accepted_values)
     except:
-        print("Не удалось прочитать файл", f)
-        continue
-    print("Прочитано интервалов: ", raw.size)
+        print("Не удалось прочитать файл", sample_data_path)
 
-    clean = []
-    for v in raw:
-        if v >= 300 and v <= 2000:
-            clean.append(v)
-    print("Удалено выбросов: ", raw.size - len(clean))
+    print("Прочитано интервалов: ", INITIAL_LENGTH)
+    print("Удалено выбросов: ", INITIAL_LENGTH - ACCEPTED_VALUES_LENGTH)
 
-    filtered = [clean[0]]
-    for i in range(1, len(clean)):
-        if abs(clean[i] - filtered[-1]) / filtered[-1] < 0.2:
-            filtered.append(clean[i])
-    print("Удалено экстрасистол: ", len(clean) - len(filtered))
+    filtered = [accepted_values[0]]
+    ACCEPTED_VALUES_LENGTH = len(accepted_values)
+    for i in range(1, len(accepted_values)):
+        if abs(accepted_values[i] - filtered[-1]) / filtered[-1] < RELATIVE_DEVIATION_THRESHOLD:
+                    filtered.append(accepted_values[i])
+    
+    FILTERED_VALUES_LENGTH = len(filtered)
+    print("Удалено экстрасистол: ", ACCEPTED_VALUES_LENGTH - FILTERED_VALUES_LENGTH)
+    return filtered
 
-    raw_data = pd.DataFrame(filtered)
 
-    M = raw_data[0].mean()
-    print("Среднее значение: ", np.round(M, 2))
+def time_domain(filtered):
+    MEAN = np.round(np.mean(filtered), DECIMAL_PLACES)
+    print("Среднее значение: ", MEAN)
 
-    SDNN = 0
-    for i in raw_data[0]:
-        SDNN += math.pow(i - M, 2)
+    SDNN = np.round(np.std(filtered, ddof=1), DECIMAL_PLACES)
+    print("Среднеквадратическое отклонение SDNN: ", SDNN)
 
-    SDNN = math.sqrt(SDNN / (raw_data[0].size - 1))
-    print("Среднеквадратическое отклонение SDNN: ", np.round(SDNN, 2))
+    CV = np.round((SDNN / MEAN * 100), DECIMAL_PLACES)
+    print("Коэффициент вариации: ", CV, "%")
 
-    CV = SDNN / M * 100
-    print("Коэффициент вариации: ", np.round(CV, 2), "%")
+    RMSSD = np.round(np.sqrt(np.mean(np.diff(filtered)**2)), DECIMAL_PLACES)
+    print("Среднеквадратическая разностная характеристика RMSSD: ", RMSSD)
 
-    RMSSD = 0
-    for i in range(raw_data[0].size - 1):
-        RMSSD += math.pow(raw_data[0][i] - raw_data[0][i + 1], 2)
 
-    RMSSD = math.sqrt(RMSSD / (raw_data[0].size - 1))
-    print("среднеквадратическая разностная характеристика RMSSD: ", np.round(RMSSD, 2))
+    return MEAN, SDNN, CV, RMSSD
 
-    plt.figure(figsize=(20, 8))
-    data = plt.hist(raw_data[0], bins=range(400, 1300, 50))
-    plt.savefig("output/hrv_hist_" + f[-14:-4] + ".png")
-    plt.close()
 
-    Am0 = max(data[0]) / raw_data[0].size * 100
-    print("Амплитуда моды: ", np.round(Am0, 4))
 
-    M0 = (950 + 1000) / 2.0
-    print("Мода: ", M0)
-
-    MxDMn = 0
-
-    for interval in data[0]:
-        if interval != 0:
-            MxDMn += 50
-
-    print("Вариационный размах: ", np.round(MxDMn, 2))
-
-    IN = Am0 / (2 * M0 * MxDMn) * 1000000
-    print("Индекс напряжения регуляторных систем: ", np.round(IN, 2))
-
-    fig, ax = plt.subplots(1, figsize=(60, 30))
-    x = raw_data[0] - raw_data[0].mean()
-    acf = np.correlate(x, x, mode="full")[x.size - 1 :] / np.sum(x**2)
-    ax.stem(range(129), acf[:129])
-    plt.savefig("output/hrv_acf_" + f[-14:-4] + ".png")
-    plt.close()
-    print("Автокорреляция, сдвиг 1: ", np.round(acf[1], 2))
-
-    x_data = raw_data.iloc[:299]
-    y_data = raw_data.iloc[1:300]
-
-    plt.figure(figsize=(20, 8))
-    plt.xlim(400, 1300)
-    plt.ylim(400, 1300)
-    plt.scatter(x_data, y_data)
-
-    x1 = range(400, 1300, 1)
-    y1 = range(400, 1300, 1)
-    plt.plot(x1, y1)
-
-    ax = plt.gca()
-
-    center = np.array([975, 975])
-
-    ellipse = Ellipse(
-        xy=center, width=300, height=110, edgecolor="r", fc="None", ls="solid", lw=3, angle=45
-    )
-
-    ax.add_patch(ellipse)
-    plt.savefig("output/hrv_scatter_" + f[-14:-4] + ".png")
-    plt.close()
-
-    y = raw_data[0]
-
+def data_prepare(filtered):
+    y = filtered
     x = []
     currentTimeStamp = 0
-
     for record in y:
         x.append(currentTimeStamp / 1000)
         currentTimeStamp += record
+    return x
 
-    plt.figure(figsize=(20, 8))
-    plt.scatter(x, y)
-    plt.plot(x, y)
-    plt.title("Кардиоритмограмма")
-    plt.savefig("output/hrv_rhythmogram_" + f[-14:-4] + ".png")
-    plt.close()
 
-    xnew = np.arange(0, x[len(x) - 1], 3)
-
-    f2 = CubicSpline(x, y)
-    ynew = f2(xnew)
-
-    plt.figure(figsize=(20, 8))
-    plt.plot(xnew, ynew)
-    plt.scatter(xnew, ynew)
-    plt.title("Пульсограмма")
-    plt.savefig("output/hrv_pulsogram_" + f[-14:-4] + ".png")
-    plt.close()
-
+def fuorier_transform(x, y):
     fData = np.fft.fft((y - y.mean()) / y.max())
-    frequancy = np.fft.fftfreq(y.shape[-1])
-
-    cuttedData = frequancy[0 : len(frequancy) // 2]
+    frequency = np.fft.fftfreq(y.shape[-1])
+    cuttedData = frequency[0 : len(frequency) // 2]
     fDataFiltered = fData[0 : len(fData) // 2]
-
     fDataNormalised = 2 * np.abs(np.power(fDataFiltered, 2))
+    return fData, frequency, cuttedData, fDataNormalised
 
-    plt.figure(figsize=(20, 8))
-    plt.plot(cuttedData, fDataNormalised)
-    plt.savefig("output/hrv_spectrum_" + f[-14:-4] + ".png")
-    plt.close()
 
+
+def spectrum_domain(sample_id, filtered):
+    from draw_plots import draw_histogram
+    histogram_data = draw_histogram(sample_id, filtered)
+
+    Am0 = max(histogram_data[0]) / len(filtered) * 100
+    print("Амплитуда моды: ", np.round(Am0, 4))
+    print("Мода: ", REFERENCE_MODE)
+
+    MxDMn = 0
+
+    for interval in histogram_data[0]:
+        if interval != 0:
+            MxDMn += 50
+    print("Вариационный размах: ", np.round(MxDMn, 2))
+
+    IN = Am0 / (2 * REFERENCE_MODE * MxDMn) * 1000000
+    print("Индекс напряжения регуляторных систем: ", np.round(IN, 2))
+    return Am0, MxDMn, np.round(IN, 2)
+
+
+from draw_plots import draw_autocorrelation, draw_scatter, draw_rhythmogram, draw_rhythmogram, draw_pulsogram, draw_spectrum
+def make_plots(sample_id, filtered, MEAN):
+    
+    draw_autocorrelation(sample_id, filtered, MEAN)
+    draw_scatter(sample_id, filtered)
+
+
+def make_preprocced_data_plots(sample_id, x, y):
+    draw_rhythmogram(sample_id, y, x)
+    draw_pulsogram(sample_id, x, y)
+
+    fData, frequency, cuttedData, fDataNormalised = fuorier_transform(x, y)
+    draw_spectrum(sample_id, cuttedData, fDataNormalised)
+    return fData, frequency
+
+
+def frequency_domain(fData, frequency, filtered):
     data = np.abs(np.power(fData, 2))
-
+    # high frequency
     hf = 0
-    for i in range(0, len(frequancy)):
-        if frequancy[i] >= 0.15 and frequancy[i] < 0.4:
+    for i in range(0, len(frequency)):
+        if frequency[i] >= 0.15 and frequency[i] < 0.4:
             hf += data[i]
-
+    # low frequency
     lf = 0
-    for i in range(0, len(frequancy)):
-        if frequancy[i] >= 0.04 and frequancy[i] < 0.15:
+    for i in range(0, len(frequency)):
+        if frequency[i] >= 0.04 and frequency[i] < 0.15:
             lf += data[i]
-
+    # very low frequency
     vlf = 0
-    for i in range(0, len(frequancy)):
-        if frequancy[i] >= 0.015 and frequancy[i] < 0.04:
+    for i in range(0, len(frequency)):
+        if frequency[i] >= 0.015 and frequency[i] < 0.04:
             vlf += data[i]
-
+    # ultra low frequency
     ulf = 0
-    for i in range(0, len(frequancy)):
-        if frequancy[i] >= 0 and frequancy[i] <= 0.015:
+    for i in range(0, len(frequency)):
+        if frequency[i] >= 0 and frequency[i] <= 0.015:
             ulf += data[i]
 
     all = hf + lf + vlf + ulf
@@ -197,13 +166,17 @@ for f in files:
     print("Индекс вагосимпатического взаимодействия: ", np.round(lf / hf, 2))
     print("Индекс активации подкорковых нервных центров: ", np.round(lf / vlf, 2))
 
-    herstIndex = nolds.hurst_rs(raw_data[0])
+    herstIndex = nolds.hurst_rs(filtered, fit="poly")
     print("Индекс Херста: ", np.round(herstIndex, 2))
 
-    fluctuation = nolds.dfa(raw_data[0])
+    fluctuation = nolds.dfa(filtered)
 
     print("Показатель флуктуации a", np.round(fluctuation, 2))
+    stress_index = lf / hf
+    return np.round(stress_index, 2), np.round(herstIndex, 2)
 
+
+def classify_state(SDNN, IN):
     if SDNN < 70:
         state = "сниженная вариабельность"
     elif SDNN < 100:
@@ -217,27 +190,62 @@ for f in files:
         state = state + ", расслабление"
     print("Состояние: ", state)
 
-    names.append(f[-14:-4])
-    means.append(np.round(M, 2))
-    sdnns.append(np.round(SDNN, 2))
-    rmssds.append(np.round(RMSSD, 2))
-    stress.append(np.round(IN, 2))
-    lfhf.append(np.round(lf / hf, 2))
-    hurst.append(np.round(herstIndex, 2))
-    states.append(state)
+    return state
 
-summary = pd.DataFrame(
-    {
-        "subject": names,
-        "mean": means,
-        "sdnn": sdnns,
-        "rmssd": rmssds,
-        "stress_index": stress,
-        "lf_hf": lfhf,
-        "hurst": hurst,
-        "state": states,
-    }
-)
-summary.to_csv("output/hrv_summary.csv", index=False)
-print("=====  Сводка  =====")
-print(summary.to_string())
+    
+
+
+def analyze_sample(sample_id, file_path):
+
+    # 1. Загрузка и фильтрация
+    filtered_data = load_data(sample_id)
+
+    # 2. Временные показатели
+    #time_metrics = time_domain(filtered_data)
+    MEAN, SDNN, CV, RMSSD = time_domain(filtered_data)
+
+    # 3. Графики
+    make_plots(sample_id, filtered_data, MEAN)
+    x = data_prepare(filtered_data)
+    raw_data = pd.DataFrame(filtered_data)
+    y = raw_data[0]
+
+    fData, frequency = make_preprocced_data_plots(sample_id, x, y)
+    Am0, MxDMn, IN = spectrum_domain(sample_id, filtered_data)
+    lf_hf, herstIndex = frequency_domain(fData, frequency, filtered_data)
+    # 4. Классификация
+    state = classify_state(
+        SDNN, IN
+    )
+    return sample_id, MEAN, SDNN, RMSSD, IN, lf_hf, herstIndex, state
+
+
+samples = ['subject_01', 'subject_02', 'subject_03', 'subject_04']
+
+def main():
+    results = []
+
+    for sample_id in samples:
+        # print(sample_id)
+        file_path=os.path.join(INPUT_DIR, f"{sample_id}.csv")
+        print("=====", file_path, "=====")
+
+        try:
+            result = analyze_sample(sample_id, file_path)
+            results.append(result)
+            
+        except Exception as error:
+            #print("Ошибка анализа:", error)
+            continue
+
+        
+    summary = pd.DataFrame(results, columns=["subject", "mean", "sdnn",
+                                           "rmssd", "stress_index",
+                                           "lf_hf", "hurst", 'state'])
+    summary.to_csv("output/hrv_summary.csv", index=False)
+    print("=====  Сводка  =====")
+    print(summary.to_string())
+
+
+if __name__ == "__main__":
+    main()
