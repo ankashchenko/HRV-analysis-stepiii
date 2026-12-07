@@ -1,2 +1,2 @@
-./output
-HRV-analysis-stepiii/hrv/__pycache__
+hrv/output/
+/hrv/__pycache__
