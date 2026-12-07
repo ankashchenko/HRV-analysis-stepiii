@@ -1,6 +1,20 @@
 """ """
 
 from typing import Dict
+import pandas as pd
+
+def show_file_path(file_path):
+    print("=====", file_path, "=====")
+    return
+
+
+def print_filtration_results(filtering_stats: Dict) -> None:
+    """ """
+    print("Прочитано интервалов: ", filtering_stats["original_length"])
+    print("Удалено выбросов: ", filtering_stats["removed_outliers"])
+    print("Удалено экстрасистол: ", filtering_stats["removed_extrasystoles"])
+    return
+
 
 def print_descriptive_metrics(descriptive_metrics: Dict) -> None:
     """ 
@@ -46,7 +60,14 @@ def print_frequency_metrics(frequency_metrics: Dict) -> None:
     return
 
 
+def print_state(state):
+    """ """
+    print("Состояние: ", state)
+    return
+
+
 def print_spectrum_metrics(spectrum_metrics: Dict) -> None:
+    """ """
     print("Амплитуда моды: ", spectrum_metrics["mode_amplitude"])
     print("Мода: ", spectrum_metrics["REFERENCE_MODE"])
     print("Вариационный размах: ", spectrum_metrics["variation_range"])
@@ -54,6 +75,18 @@ def print_spectrum_metrics(spectrum_metrics: Dict) -> None:
     return
 
 
+def write_summary(results: Dict, summary_path: str) -> pd.DataFrame:
+    """ """
+    report_columns=["subject", "mean", "sdnn",
+                    "rmssd", "stress_index",
+                    "lf_hf", "hurst", 'state']
+    summary = pd.DataFrame(results, columns=report_columns)
+    summary.to_csv(summary_path, index=False)
+    return summary
+
 
 def print_summary(summary):
+    """ """
+    print("=====  Сводка  =====")
+    print(summary.to_string())
     return

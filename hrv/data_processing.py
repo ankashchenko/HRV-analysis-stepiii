@@ -20,7 +20,7 @@ class IntervalProcessing:
         input_data (List[str]): Original RR intervals
             represented as strings.
     """
-    def __init__(self, sample_id: str, input_data: List[float]) -> None:
+    def __init__(self, input_data: List[float]) -> None:
         """
         Initialize the LoadInterval instance.
 
@@ -29,7 +29,6 @@ class IntervalProcessing:
                 Values are expected to be strings.
         """
         self.input_data = input_data
-        #self.sample_id = sample_id
 
     
     def filter_input(self) -> tuple[List[float], Dict]:
@@ -56,15 +55,14 @@ class IntervalProcessing:
             raise ValueError("No valid intervals found.")
         original_length = len(self.input_data)
         accepted_array_length = len(accepted_values)
-        print("Прочитано интервалов: ", original_length)
-        print("Удалено выбросов: ", original_length - accepted_array_length)
+        
 
         filtered_data = [accepted_values[0]]
         for  i in range(1, len(accepted_values)):
             if abs(accepted_values[i] - filtered_data[-1]) / filtered_data[-1] < RELATIVE_DEVIATION_THRESHOLD:
                 filtered_data.append(accepted_values[i])
         filtered_array_length = len(filtered_data)
-        # print("Удалено экстрасистол: ", accepted_array_length - filtered_array_length)
+        
         
         filtering_stats = {
         "original_length": original_length,
@@ -78,7 +76,7 @@ class IntervalProcessing:
 
 
     @staticmethod
-    def generate_time_axis(filtered_data: List[float]) -> Tuple[List[float], List[float]]:
+    def generate_time_axis(filtered_data: List[float]) -> Dict:
         """ """
 
         filtered_data_series = pd.Series(filtered_data)
@@ -86,13 +84,9 @@ class IntervalProcessing:
         currentTimeStamp = 0
         for record in filtered_data_series:
             time_axis.append(currentTimeStamp / 1000)
-            currentTimeStamp += record
-
-        # from draw_plots import draw_pulsogram, draw_rhythmogram
-        # draw_pulsogram(self.sample_id, time_axis, filtered_data_series)
-        # draw_rhythmogram(self.sample_id, time_axis, filtered_data_series)
-    
-        return time_axis, filtered_data_series
+            currentTimeStamp += record  
+        return {"time_axis": time_axis, 
+                "filtered_data_series": filtered_data_series}
 
 
     @staticmethod
@@ -118,11 +112,7 @@ class IntervalProcessing:
         frequency = np.fft.fftfreq(filtered_data_series.shape[-1])
         cuttedData = frequency[0 : len(frequency) // 2]
         fDataFiltered = fData[0 : len(fData) // 2]
-        fDataNormalised = 2 * np.abs(np.power(fDataFiltered, 2))
-
-        # from draw_plots import draw_spectrum
-        # draw_spectrum(self.sample_id, cuttedData, fDataNormalised)
-    
+        fDataNormalised = 2 * np.abs(np.power(fDataFiltered, 2))   
         return {"fData": fData, 
                 "frequency": frequency,
                  "cuttedData": cuttedData, 
@@ -165,5 +155,4 @@ class IntervalProcessing:
             state = state + ", напряжение"
         elif index_of_regulatory_strain < IN_RELAXATION_THRESHOLD:
             state = state + ", расслабление"
-        # print("Состояние: ", state)
         return {"state": state}

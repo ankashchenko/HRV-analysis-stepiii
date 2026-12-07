@@ -5,6 +5,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import os
 from matplotlib.patches import Ellipse
+from typing import Dict
 
 REFERENCE_MODE = 975
 HISTOGRAM_LOWER_LIMIT = 400
@@ -14,47 +15,40 @@ HISTOGRAM_PARAMETERS = range(HISTOGRAM_LOWER_LIMIT,
                              HISTOGRAM_UPPER_LIMIT,
                              HISTOGRAM_STEP)
 
-def draw_histogram(sample_id, filtered_data):
-    OUTPUT_HISTOGRAM_PATH = os.path.join("output", sample_id, "hrv_hist.png")
-    os.makedirs(os.path.join("output", sample_id), exist_ok=True)
+def draw_histogram(path, filtered_data):
+    """ """
     plt.figure(figsize=(20, 8))
     plt.hist(filtered_data, bins=HISTOGRAM_PARAMETERS)
-    plt.savefig(OUTPUT_HISTOGRAM_PATH)
+    plt.savefig(path)
     plt.close()
     return
 
 
-def draw_autocorrelation(sample_id, filtered_data, mean):
-    OUTPUT_AUTOCORRELATION_PATH = os.path.join("output", sample_id, "hrv_acf.png")
-    os.makedirs(os.path.join("output", sample_id), exist_ok=True)
+def draw_autocorrelation(path, filtered_data, mean):
+    """ """
     plt.figure(figsize=(60, 30))
     x = np.asarray(filtered_data, dtype=float)
     x = x - mean
     acf = np.correlate(x, x, mode="full")[len(x) - 1:] / np.sum(x**2)
     plt.stem(range(129), acf[:129]) # 129?? const??
-    plt.savefig(OUTPUT_AUTOCORRELATION_PATH)
+    plt.savefig(path)
     plt.close()
     print("Автокорреляция, сдвиг 1: ", np.round(acf[1], 2))
     return
 
 
-def draw_scatter(sample_id, filtered_data):
-    OUTPUT_SCATTERPLOT_PATH = os.path.join("output", sample_id, "hrv_scatter.png")
-    os.makedirs(os.path.join("output", sample_id), exist_ok=True)
+def draw_scatter(path, filtered_data):
+    """ """
     x_data = filtered_data[:299]
     y_data = filtered_data[1:300]
-
     plt.figure(figsize=(20, 8))
     plt.xlim(HISTOGRAM_LOWER_LIMIT, HISTOGRAM_UPPER_LIMIT)
     plt.ylim(HISTOGRAM_LOWER_LIMIT, HISTOGRAM_UPPER_LIMIT)
     plt.scatter(x_data, y_data)
-
     x1 = range(HISTOGRAM_LOWER_LIMIT, HISTOGRAM_UPPER_LIMIT, 1)
     y1 = range(HISTOGRAM_LOWER_LIMIT, HISTOGRAM_UPPER_LIMIT, 1)
     plt.plot(x1, y1)
-
     ax = plt.gca()
-
     center = np.array([REFERENCE_MODE, REFERENCE_MODE])
 
     ellipse = Ellipse(
@@ -62,27 +56,23 @@ def draw_scatter(sample_id, filtered_data):
     )
 
     ax.add_patch(ellipse)
-    plt.savefig(OUTPUT_SCATTERPLOT_PATH)
+    plt.savefig(path)
     plt.close()
     return
 
 
-def draw_rhythmogram(sample_id, time_axis, filtered_data_series):
-    OUTPUT_RHYTHMOGRAM = os.path.join("output", sample_id, "hrv_rhythmogram.png")
-    os.makedirs(os.path.join("output", sample_id), exist_ok=True)
+def draw_rhythmogram(path, time_axis, filtered_data_series):
     plt.figure(figsize=(20, 8))
     plt.scatter(time_axis, filtered_data_series)
     plt.plot(time_axis, filtered_data_series)
     plt.title("Кардиоритмограмма")
-    plt.savefig(OUTPUT_RHYTHMOGRAM)
+    plt.savefig(path)
     plt.close()
     return
 
 
 from scipy.interpolate import CubicSpline
-def draw_pulsogram(sample_id, time_axis, filtered_data_series):
-    OUTPUT_PULSOGRAM = os.path.join("output", sample_id, "hrv_pulsogram.png")
-    os.makedirs(os.path.join("output", sample_id), exist_ok=True)
+def draw_pulsogram(path, time_axis, filtered_data_series):
     xnew = np.arange(0, time_axis[len(time_axis) - 1], 3)
     f2 = CubicSpline(time_axis, filtered_data_series)
     ynew = f2(xnew)
@@ -91,15 +81,52 @@ def draw_pulsogram(sample_id, time_axis, filtered_data_series):
     plt.plot(xnew, ynew)
     plt.scatter(xnew, ynew)
     plt.title("Пульсограмма")
-    plt.savefig(OUTPUT_PULSOGRAM)
+    plt.savefig(path)
     plt.close()
     return
 
 
-def draw_spectrum(sample_id, cuttedData, fDataNormalised):
-    OUTPUT_SPECTRUM = os.path.join("output", sample_id, "hrv_spectrum.png")
+def draw_spectrum(path, cuttedData, fDataNormalised):
     plt.figure(figsize=(20, 8))
     plt.plot(cuttedData, fDataNormalised)
-    plt.savefig(OUTPUT_SPECTRUM)
+    plt.savefig(path)
     plt.close()
+    return
+
+OUTPUT_DIR="./output"
+
+def make_output_path(sample_id: str) -> Dict:
+    """ """
+    histogram_path = os.path.join(OUTPUT_DIR, f"{sample_id}_hrv_hist.png")
+    autocorrelation_path = os.path.join(OUTPUT_DIR, f"{sample_id}_hrv_acf.png")
+    scatter_path = os.path.join(OUTPUT_DIR, f"{sample_id}_hrv_scatter.png")
+    rhythmogram_path = os.path.join(OUTPUT_DIR, f"{sample_id}_hrv_rhythmogram.png")
+    pulsogram_path = os.path.join(OUTPUT_DIR, f"{sample_id}_hrv_pulsogram.png")
+    spectrum_path = os.path.join(OUTPUT_DIR, f"{sample_id}_hrv_spectrum.png")
+
+    return {"histogram_path": histogram_path, 
+            "autocorrelation_path": autocorrelation_path,
+            "scatter_path": scatter_path,
+            "rhythmogram_path": rhythmogram_path,
+            "pulsogram_path": pulsogram_path,
+            "spectrum_path": spectrum_path}
+
+
+
+
+
+def draw_plots(decriprive_metrics: Dict,
+               fourier_transform_results: Dict,
+               fourier_axis: Dict,
+               sample_id: str,
+               filtered_data) -> None:
+    """ """
+
+    paths = make_output_path(sample_id)
+    draw_histogram(paths["histogram_path"], filtered_data)
+    draw_autocorrelation(paths["autocorrelation_path"], filtered_data, decriprive_metrics["mean"])
+    draw_scatter(paths["scatter_path"], filtered_data)
+    draw_pulsogram(paths["pulsogram_path"], fourier_axis["time_axis"], fourier_axis["filtered_data_series"])
+    draw_rhythmogram(paths["rhythmogram_path"], fourier_axis["time_axis"], fourier_axis["filtered_data_series"])
+    draw_spectrum(paths["spectrum_path"], fourier_transform_results["cuttedData"], fourier_transform_results["fDataNormalised"])
     return

@@ -3,14 +3,25 @@ import os
 from typing import Dict
 
 INPUT_DIR="./hrv/data"
-report_columns=["subject", "mean", "sdnn",
-                "rmssd", "stress_index",
-                "lf_hf", "hurst", 'state']
+OUTPUT_DIR="output"
+SUMMARY_PATH = os.path.join(OUTPUT_DIR, "hrv_summary.csv")
+
+
 samples = ['subject_01', 'subject_02', 'subject_03', 'subject_04']
 
 from data_processing import IntervalProcessing
-from metrics import obtain_descriptive_metrics, obtain_spectrum_metrics, obtain_frequency_metrics
-from print_output import print_descriptive_metrics, print_frequency_metrics, print_spectrum_metrics
+from metrics import (obtain_descriptive_metrics, 
+                    obtain_spectrum_metrics, 
+                    obtain_frequency_metrics)
+
+from write_output import (show_file_path,
+                          print_filtration_results,
+                          print_descriptive_metrics, 
+                          print_frequency_metrics, 
+                          print_spectrum_metrics, 
+                          print_summary,
+                          print_state,
+                          write_summary)
 
 def load_data(file_path: str) -> list[float]:
     """Load intervals from a file."""
@@ -29,25 +40,28 @@ def analysis(sample_id: str, file_path: str) -> Dict:
     Returns:
         Dict: Sample ID and calculated HRV metrics.
     """
+    show_file_path(file_path)
 
     raw_data = load_data(file_path)
     interval_loader = IntervalProcessing(raw_data)
-    filtered_data = interval_loader.filter_input()
+    filtered_data, filtering_stats = interval_loader.filter_input()
+    print_filtration_results(filtering_stats)
 
     descriptive_metrics = obtain_descriptive_metrics(filtered_data)
     print_descriptive_metrics(descriptive_metrics)
 
-    time_axis, filtered_data_series = IntervalProcessing.generate_time_axis(filtered_data)
-    fourier_transform_results = IntervalProcessing.fourier_transform(time_axis, filtered_data_series)
+    fourier_axis = IntervalProcessing.generate_time_axis(filtered_data)
+    fourier_transform_results = IntervalProcessing.fourier_transform(fourier_axis["time_axis"], fourier_axis["filtered_data_series"])
 
     spectrum_mectrics = obtain_spectrum_metrics(filtered_data)
-    print(spectrum_mectrics)
+    print_spectrum_metrics(spectrum_mectrics)
 
     frequency_metrics = obtain_frequency_metrics(fourier_transform_results["fData"], fourier_transform_results["frequency"], filtered_data)
     print_frequency_metrics(frequency_metrics)
 
     state = IntervalProcessing.state_classification(descriptive_metrics["sdnn"], spectrum_mectrics["index_of_regulatory_strain"])
-    
+    print_state(state)
+
     return {
     "subject": sample_id,
     "mean": descriptive_metrics["mean"],
@@ -60,20 +74,13 @@ def analysis(sample_id: str, file_path: str) -> Dict:
     }
 
 
-def write_summary(results: Dict) -> pd.DataFrame:
-    summary = pd.DataFrame(results, columns=report_columns)
-    summary.to_csv("output/hrv_summary.csv", index=False)
-    return summary
-
-
 def main():
     results = []
 
     for sample_id in samples:
 
         file_path=os.path.join(INPUT_DIR, f"{sample_id}.csv")
-        print("=====", file_path, "=====")
-
+        
         try:
             result = analysis(sample_id, file_path)
             results.append(result)
@@ -82,10 +89,8 @@ def main():
             #print("Ошибка анализа:", error)
             continue
 
-    summary = write_summary(results)
-    
-    print("=====  Сводка  =====")
-    print(summary.to_string())
+    summary = write_summary(results, SUMMARY_PATH)
+    print_summary(summary)
 
 
 if __name__ == "__main__":
