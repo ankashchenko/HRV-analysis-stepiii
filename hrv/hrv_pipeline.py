@@ -1,4 +1,14 @@
-"""Pipeline for data manipulation."""
+"""Pipeline for heart rate variability (HRV) analysis.
+
+Load RR intervals from input files and process each sample independently.
+The pipeline filters the input data, calculates descriptive, spectral,
+and frequency-domain HRV metrics, classifies the physiological state,
+and generates plots for each sample.
+
+Results from successfully processed samples are collected into a summary
+CSV file. Errors encountered during individual sample analysis are reported
+without interrupting the processing of subsequent samples.
+"""
 
 from pathlib import Path
 
