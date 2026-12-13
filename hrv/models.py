@@ -32,7 +32,8 @@ class SpectrumMetrics:
 
     Attributes:
         mode_amplitude: Percentage of RR intervals in the modal histogram bin.
-        mode: Reference modal RR interval in milliseconds.
+        mode: Reference RR interval used in the stress index calculation,
+            in milliseconds.
         variation_range: Estimated variation range of RR intervals
             in milliseconds.
         stress_index: Baevsky's stress index.
@@ -113,7 +114,8 @@ class FourierTransformationData:
         fdata: Complex Fourier transformation coefficients.
         frequency: Frequency bins corresponding to the Fourier coefficients.
         cutted_data: Frequency bins retained for the analyzed spectrum.
-        fdata_normalized: Normalized spectral power values.
+        fdata_normalized: Doubled squared magnitudes of the Fourier
+            coefficients for the retained frequency bins..
     """
 
     fdata: np.ndarray
@@ -167,7 +169,13 @@ class PlotData:
 
 @dataclass
 class PhysiologicalState:
-    """Represent independent HRV state assessments."""
+    """Represent independent HRV state assessments.
+
+    Attributes:
+        variability: HRV variability classification based on SDNN.
+        regulation: Regulatory state based on the stress index,
+            or None if no classification threshold is exceeded.
+    """
 
     variability: str
     regulation: str | None

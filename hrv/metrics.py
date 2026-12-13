@@ -31,11 +31,8 @@ def obtain_descriptive_metrics(filtered_data: list[float]) -> DescriptiveMetrics
             Must contain at least two values.
 
     Returns:
-        Dict:
-            - Mean interval (ms).
-            - SDNN (ms).
-            - CV (%).
-            - RMSSD (ms).
+        DescriptiveMetrics: Mean, SDNN, coefficient of variation,
+            RMSSD and autocorrelation of the filtered RR intervals.
 
     Raises:
         ValueError: If fewer than two RR intervals are provided.
@@ -68,12 +65,8 @@ def obtain_spectrum_metrics(filtered_data: list[float]) -> SpectrumMetrics:
         filtered_data: Filtered RR intervals in milliseconds.
 
     Returns:
-        Dict:
-            - mode_amplitude: Percentage of intervals in the modal
-            histogram bin (%).
-            - reference mode value.
-            - variation_range: Estimated variation range (ms).
-            - stress_index: Baevsky's stress index.
+        SpectrumMetrics: Histogram-based metrics, including mode amplitude,
+            reference mode, variation range and Baevsky's stress index.
     """
     histogram_counts, _ = np.histogram(filtered_data, bins=HISTOGRAM_PARAMETERS)
     mode_amplitude = max(histogram_counts) / len(filtered_data) * 100
@@ -97,7 +90,17 @@ def count_frequency(
     upper_range: float,
     lower_range: float,
 ) -> float:
-    """Function counts the sum of suitable preprocessed Fourier coefficients."""
+    """Calculate the sum of spectral power within a frequency band.
+
+    Args:
+        frequency: Frequency bins corresponding to Fourier coefficients.
+        fourier_tr_data: Squared magnitudes of Fourier coefficients.
+        upper_range: Upper frequency boundary (exclusive).
+        lower_range: Lower frequency boundary (inclusive).
+
+    Returns:
+        Sum of spectral power within the specified frequency band.
+    """
     mask = (frequency >= lower_range) & (frequency < upper_range)
     return float(np.sum(fourier_tr_data[mask]))
 
@@ -115,7 +118,8 @@ def obtain_frequency_metrics(
         filtered_data: Filtered RR intervals in milliseconds.
 
     Returns:
-        Dict with several frequency metrics
+        FrequencyMetrics: Relative spectral powers, frequency-domain
+            indices, DFA fluctuation exponent and Hurst exponent.
     """
     fourier_tr_data = np.abs(np.power(fdata, 2))
     hf = count_frequency(frequency, fourier_tr_data, HF_UP, HF_DOWN)

@@ -45,7 +45,16 @@ SAMPLE_IDS = ["subject_01", "subject_02", "subject_03", "subject_04"]
 
 
 def load_data(file_path: Path) -> list[float]:
-    """Load intervals from a file."""
+    """Load RR intervals from a text file.
+
+    Each line of the file must contain one RR interval in milliseconds.
+
+    Args:
+        file_path: Path to the input file.
+
+    Returns:
+        List of RR intervals in milliseconds.
+    """
     with file_path.open("r") as input_file:
         return [float(value.strip()) for value in input_file]
 
@@ -58,7 +67,7 @@ def perform_analysis(sample_id: str, file_path: Path) -> PipelineResult:
         file_path: Path to the file containing RR intervals.
 
     Returns:
-        Dict: Sample ID and calculated HRV metrics.
+        PipelineResult: Sample identifier and calculated HRV metrics.
     """
     print_file_path(file_path)
 
