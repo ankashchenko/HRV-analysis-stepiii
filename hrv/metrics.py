@@ -16,14 +16,10 @@ from constants import (
     VLF_DOWN,
     VLF_UP,
 )
-from models import (
-    DescriptiveMetrics,
-    FrequencyMetrics,
-    SpectrumMetrics,
-)
+from models import FrequencyDomainMetrics, HistogramMetrics, NonlinearMetrics, TimeDomainMetrics
 
 
-def obtain_descriptive_metrics(filtered_data: list[float]) -> DescriptiveMetrics:
+def obtain_time_domain_metrics(filtered_data: list[float]) -> TimeDomainMetrics:
     """Calculate time-domain descriptive metrics.
 
     Args:
@@ -49,7 +45,7 @@ def obtain_descriptive_metrics(filtered_data: list[float]) -> DescriptiveMetrics
         len(centered_x) - 1 :
     ] / np.sum(centered_x**2)
 
-    return DescriptiveMetrics(
+    return TimeDomainMetrics(
         mean=mean,
         sdnn=sdnn,
         cv=cv,
@@ -58,7 +54,7 @@ def obtain_descriptive_metrics(filtered_data: list[float]) -> DescriptiveMetrics
     )
 
 
-def obtain_spectrum_metrics(filtered_data: list[float]) -> SpectrumMetrics:
+def obtain_histogram_metrics(filtered_data: list[float]) -> HistogramMetrics:
     """Calculate spectrum metrics based on the RR interval histogram.
 
     Args:
@@ -76,9 +72,9 @@ def obtain_spectrum_metrics(filtered_data: list[float]) -> SpectrumMetrics:
         if interval != 0:
             variation_range += HISTOGRAM_STEP
     stress_index = mode_amplitude / (2 * REFERENCE_MODE * variation_range) * 1000000
-    return SpectrumMetrics(
+    return HistogramMetrics(
         mode_amplitude=mode_amplitude,
-        mode=REFERENCE_MODE,
+        reference_mode=REFERENCE_MODE,
         variation_range=variation_range,
         stress_index=stress_index,
     )
@@ -105,11 +101,10 @@ def count_frequency(
     return float(np.sum(fourier_tr_data[mask]))
 
 
-def obtain_frequency_metrics(
+def obtain_frequency_domain_metrics(
     fdata: np.ndarray,
     frequency: np.ndarray,
-    filtered_data: list[float],
-) -> FrequencyMetrics:
+) -> FrequencyDomainMetrics:
     """Calculate frequency metrics.
 
     Args:
@@ -128,12 +123,9 @@ def obtain_frequency_metrics(
     ulf = count_frequency(frequency, fourier_tr_data, ULF_UP, UPF_DOWN)
 
     all_frequencies = hf + lf + vlf + ulf
-
-    hurst_index = nolds.hurst_rs(filtered_data, fit="poly")
-    fluctuation = nolds.dfa(filtered_data)
     lf_hf = lf / hf
 
-    return FrequencyMetrics(
+    return FrequencyDomainMetrics(
         all_frequencies=all_frequencies,
         hf_all=hf / all_frequencies,
         lf_all=lf / all_frequencies,
@@ -142,7 +134,18 @@ def obtain_frequency_metrics(
         centralization_idx=(vlf + lf) / hf,
         vagosympathetic_interaction_idx=lf / hf,
         nc_activation_idx=lf / vlf,
-        fluctuation=fluctuation,
         lf_hf=lf_hf,
+    )
+
+
+def obtain_nonlinear_metrics(
+    filtered_data: list[float],
+) -> NonlinearMetrics:
+    """Calculate nonlinear HRV metrics using DFA and Hurst analysis."""
+    hurst_index = nolds.hurst_rs(filtered_data, fit="poly")
+    dfa_fluctuation = nolds.dfa(filtered_data)
+
+    return NonlinearMetrics(
         hurst_index=hurst_index,
+        dfa_fluctuation=dfa_fluctuation,
     )

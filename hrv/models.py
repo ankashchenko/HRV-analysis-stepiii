@@ -7,7 +7,7 @@ import pandas as pd
 
 
 @dataclass
-class DescriptiveMetrics:
+class TimeDomainMetrics:
     """Time-domain statistical metrics calculated from RR intervals.
 
     Attributes:
@@ -27,12 +27,12 @@ class DescriptiveMetrics:
 
 
 @dataclass
-class SpectrumMetrics:
+class HistogramMetrics:
     """Geometric and histogram-based HRV metrics.
 
     Attributes:
         mode_amplitude: Percentage of RR intervals in the modal histogram bin.
-        mode: Reference RR interval used in the stress index calculation,
+        reference_mode: Reference RR interval used in the stress index calculation,
             in milliseconds.
         variation_range: Estimated variation range of RR intervals
             in milliseconds.
@@ -40,13 +40,13 @@ class SpectrumMetrics:
     """
 
     mode_amplitude: float
-    mode: float
+    reference_mode: float
     variation_range: float
     stress_index: float
 
 
 @dataclass
-class FrequencyMetrics:
+class FrequencyDomainMetrics:
     """Frequency-domain and nonlinear HRV metrics.
 
     Attributes:
@@ -71,9 +71,15 @@ class FrequencyMetrics:
     centralization_idx: float
     vagosympathetic_interaction_idx: float
     nc_activation_idx: float
-    fluctuation: float
     lf_hf: float
+
+
+@dataclass
+class NonlinearMetrics:
+    """Nonlinear HRV metrics."""
+
     hurst_index: float
+    dfa_fluctuation: float
 
 
 @dataclass
@@ -161,7 +167,8 @@ class PlotData:
         filtered_data: Filtered RR intervals.
     """
 
-    descriptive_metrics: DescriptiveMetrics
+    time_domain_metrics: TimeDomainMetrics
+    nonlinear_metrics: NonlinearMetrics
     fourier_transform_results: FourierTransformationData
     time_axis: TimeAxis
     filtered_data: list[float]

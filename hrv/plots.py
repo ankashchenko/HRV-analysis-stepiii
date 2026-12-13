@@ -137,7 +137,7 @@ def make_plots(
         ),
         "acf": (
             draw_autocorrelation,
-            (plot_data.descriptive_metrics.autocorrelation,),
+            (plot_data.time_domain_metrics.autocorrelation,),
         ),
         "scatter": (
             draw_scatter,

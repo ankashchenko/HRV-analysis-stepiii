@@ -18,9 +18,10 @@ matplotlib.use("Agg")
 
 from data_processing import IntervalProcessing
 from metrics import (
-    obtain_descriptive_metrics,
-    obtain_frequency_metrics,
-    obtain_spectrum_metrics,
+    obtain_frequency_domain_metrics,
+    obtain_histogram_metrics,
+    obtain_nonlinear_metrics,
+    obtain_time_domain_metrics,
 )
 from models import PipelineResult, PlotData
 from plots import make_plots
@@ -30,7 +31,7 @@ from write_output import (
     print_file_path,
     print_filtration_results,
     print_frequency_metrics,
-    print_spectrum_metrics,
+    print_histogram_metrics,
     print_state,
     print_summary,
     round_output_value,
@@ -77,32 +78,33 @@ def perform_analysis(sample_id: str, file_path: Path) -> PipelineResult:
     filtered_data, filtering_stats = interval_loader.filter_input()
     print_filtration_results(filtering_stats)
 
-    descriptive_metrics = obtain_descriptive_metrics(filtered_data)
-    print_descriptive_metrics(descriptive_metrics)
+    time_domain_metrics = obtain_time_domain_metrics(filtered_data)
+    print_descriptive_metrics(time_domain_metrics)
 
     fourier_axis = IntervalProcessing.generate_time_axis(filtered_data)
     fourier_transform_results = IntervalProcessing.fourier_transform(
         fourier_axis.filtered_data_series
     )
 
-    spectrum_metrics = obtain_spectrum_metrics(filtered_data)
-    print_spectrum_metrics(spectrum_metrics)
+    histogram_metrics = obtain_histogram_metrics(filtered_data)
+    print_histogram_metrics(histogram_metrics)
 
-    frequency_metrics = obtain_frequency_metrics(
+    frequency_metrics = obtain_frequency_domain_metrics(
         fourier_transform_results.fdata,
         fourier_transform_results.frequency,
-        filtered_data,
     )
-    print_frequency_metrics(frequency_metrics)
+    nonlinear_metrics = obtain_nonlinear_metrics(filtered_data)
+    print_frequency_metrics(frequency_metrics, nonlinear_metrics)
 
     state = IntervalProcessing.state_classification(
-        descriptive_metrics.sdnn,
-        spectrum_metrics.stress_index,
+        time_domain_metrics.sdnn,
+        histogram_metrics.stress_index,
     )
     print_state(state)
 
     plot_data = PlotData(
-        descriptive_metrics=descriptive_metrics,
+        time_domain_metrics=time_domain_metrics,
+        nonlinear_metrics=nonlinear_metrics,
         fourier_transform_results=fourier_transform_results,
         time_axis=fourier_axis,
         filtered_data=filtered_data,
@@ -115,12 +117,12 @@ def perform_analysis(sample_id: str, file_path: Path) -> PipelineResult:
     )
     return PipelineResult(
         subject=sample_id,
-        mean=round_output_value(descriptive_metrics.mean),
-        sdnn=round_output_value(descriptive_metrics.sdnn),
-        rmssd=round_output_value(descriptive_metrics.rmssd),
+        mean=round_output_value(time_domain_metrics.mean),
+        sdnn=round_output_value(time_domain_metrics.sdnn),
+        rmssd=round_output_value(time_domain_metrics.rmssd),
         lf_hf=round_output_value(frequency_metrics.lf_hf),
-        stress_index=round_output_value(spectrum_metrics.stress_index),
-        hurst_index=round_output_value(frequency_metrics.hurst_index),
+        stress_index=round_output_value(histogram_metrics.stress_index),
+        hurst_index=round_output_value(nonlinear_metrics.hurst_index),
         state=(
             f"{state.variability}, {state.regulation}"
             if state.regulation is not None

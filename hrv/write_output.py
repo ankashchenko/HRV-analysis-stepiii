@@ -10,12 +10,13 @@ from constants import (
     MODE_AMPLITUDE_DP,
 )
 from models import (
-    DescriptiveMetrics,
     FilteringStats,
-    FrequencyMetrics,
+    FrequencyDomainMetrics,
+    HistogramMetrics,
+    NonlinearMetrics,
     PhysiologicalState,
     PipelineResult,
-    SpectrumMetrics,
+    TimeDomainMetrics,
 )
 
 
@@ -47,7 +48,7 @@ def print_filtration_results(filtering_stats: FilteringStats) -> None:
     print("Удалено экстрасистол: ", filtering_stats.removed_extrasystoles)
 
 
-def print_descriptive_metrics(descriptive_metrics: DescriptiveMetrics) -> None:
+def print_descriptive_metrics(descriptive_metrics: TimeDomainMetrics) -> None:
     """Prints descriptive metrics of the filtered data."""
     print("Среднее значение: ", round_output_value(descriptive_metrics.mean))
     print("Среднеквадратическое отклонение SDNN: ", round_output_value(descriptive_metrics.sdnn))
@@ -58,7 +59,9 @@ def print_descriptive_metrics(descriptive_metrics: DescriptiveMetrics) -> None:
     )
 
 
-def print_frequency_metrics(frequency_metrics: FrequencyMetrics) -> None:
+def print_frequency_metrics(
+    frequency_metrics: FrequencyDomainMetrics, nonlinear_metrics: NonlinearMetrics
+) -> None:
     """Prints frequency metrics."""
     print(round_output_value(frequency_metrics.all_frequencies))
     print("Высокочастотный диапазон: ", round_output_value(frequency_metrics.hf_all))
@@ -74,8 +77,8 @@ def print_frequency_metrics(frequency_metrics: FrequencyMetrics) -> None:
         "Индекс активации подкорковых нервных центров: ",
         round_output_value(frequency_metrics.nc_activation_idx),
     )
-    print("Индекс Херста: ", round_output_value(frequency_metrics.hurst_index))
-    print("Показатель флуктуации a", round_output_value(frequency_metrics.fluctuation))
+    print("Индекс Херста: ", round_output_value(nonlinear_metrics.hurst_index))
+    print("Показатель флуктуации a", round_output_value(nonlinear_metrics.dfa_fluctuation))
 
 
 def print_state(state: PhysiologicalState) -> None:
@@ -88,17 +91,17 @@ def print_state(state: PhysiologicalState) -> None:
     print(f"Состояние:  {state_description}")
 
 
-def print_spectrum_metrics(spectrum_metrics: SpectrumMetrics) -> None:
-    """Prints spectrum metrics."""
+def print_histogram_metrics(histogram_metrics: HistogramMetrics) -> None:
+    """Prints histogram_metrics."""
     print(
         "Амплитуда моды: ",
-        round_output_value(spectrum_metrics.mode_amplitude, MODE_AMPLITUDE_DP),
+        round_output_value(histogram_metrics.mode_amplitude, MODE_AMPLITUDE_DP),
     )
-    print("Мода: ", round_output_value(spectrum_metrics.mode))
-    print("Вариационный размах: ", round_output_value(spectrum_metrics.variation_range))
+    print("Мода: ", round_output_value(histogram_metrics.reference_mode))
+    print("Вариационный размах: ", round_output_value(histogram_metrics.variation_range))
     print(
         "Индекс напряжения регуляторных систем: ",
-        round_output_value(spectrum_metrics.stress_index),
+        round_output_value(histogram_metrics.stress_index),
     )
 
 
