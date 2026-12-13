@@ -1,7 +1,13 @@
 """Interval data manipulation."""
 
+
 import numpy as np
 import pandas as pd
+from models import (
+    FilteringStats,
+    FourierTransformationData,
+    TimeAxis,
+)
 
 # filtration parameters
 UPPER_RANGE = 2000
@@ -13,6 +19,27 @@ SDNN_LOW_THRESHOLD = 70
 SDNN_NORMAL_THRESHOLD = 100
 IN_RELAXATION_THRESHOLD = 30
 IN_STRAIN_THRESHOLD = 35
+
+# @dataclass
+# class FilteringStats:
+#     original_length: int
+#     removed_outliers: int
+#     removed_extrasystoles: int
+#     filtered_length: int
+
+
+# @dataclass
+# class TimeAxis:
+#     time_axis: list[float]
+#     filtered_data_series: pd.Series
+
+
+# @dataclass
+# class FourierTransformationData:
+#     fdata: np.ndarray
+#     frequency: np.ndarray
+#     cutted_data: np.ndarray
+#     fdata_normalized: np.ndarray
 
 
 class IntervalProcessing:
@@ -34,7 +61,7 @@ class IntervalProcessing:
         """
         self.input_data = input_data
 
-    def filter_input(self) -> tuple[list[float], dict]:
+    def filter_input(self) -> tuple[list[float], FilteringStats]:
         """Filter RR intervals based on physiological range and relative deviation.
 
         The method removes:
@@ -53,7 +80,7 @@ class IntervalProcessing:
             ValueError: If an input value cannot be converted to a number.
         """
         accepted_values = [
-            value for value in self.input_data if (value <= UPPER_RANGE) and (value >= LOWER_RANGE)
+            value for value in self.input_data if LOWER_RANGE <= value <= UPPER_RANGE
         ]
         if not accepted_values:
             raise ValueError("No valid intervals found.")
@@ -69,17 +96,15 @@ class IntervalProcessing:
                 filtered_data.append(accepted_values[i])
         filtered_array_length = len(filtered_data)
 
-        filtering_stats = {
-            "original_length": original_length,
-            "removed_outliers": original_length - accepted_array_length,
-            "removed_extrasystoles": accepted_array_length - filtered_array_length,
-            "filtered_length": filtered_array_length,
-        }
-
-        return filtered_data, filtering_stats
+        return filtered_data, FilteringStats(
+            original_length=original_length,
+            removed_outliers=original_length - accepted_array_length,
+            removed_extrasystoles=accepted_array_length - filtered_array_length,
+            filtered_length=filtered_array_length,
+        )
 
     @staticmethod
-    def generate_time_axis(filtered_data: list[float]) -> dict:
+    def generate_time_axis(filtered_data: list[float]) -> TimeAxis:
         """Generate a time axis from filtered RR intervals.
 
         The cumulative RR intervals are converted from milliseconds to
@@ -99,12 +124,15 @@ class IntervalProcessing:
         for record in filtered_data_series:
             time_axis.append(currenttimestamp / 1000)
             currenttimestamp += record
-        return {"time_axis": time_axis, "filtered_data_series": filtered_data_series}
+        return TimeAxis(
+            time_axis=time_axis,
+            filtered_data_series=filtered_data_series,
+        )
 
     @staticmethod
     def fourier_transform(
         filtered_data_series: pd.Series,
-    ) -> dict[str, np.ndarray]:
+    ) -> FourierTransformationData:
         """Performs Fourier transformation of filtered intervals.
 
         Args:
@@ -115,23 +143,23 @@ class IntervalProcessing:
             Tuple containing:
                 - fdata: Fourier transform coefficients.
                 - frequency: Frequency bins corresponding to Fourier coefficients.
-                - cutteddata: Positive frequency components.
-                - fdatanormalised: Normalised power spectrum of positive
+                - cutted_data: Positive frequency components.
+                - fdata_normalized: Normalised power spectrum of positive
                 frequency components.
         """
         fdata = np.fft.fft(
             (filtered_data_series - filtered_data_series.mean()) / filtered_data_series.max()
         )
         frequency = np.fft.fftfreq(filtered_data_series.shape[-1])
-        cutteddata = frequency[0 : len(frequency) // 2]
-        fdatafiltered = fdata[0 : len(fdata) // 2]
-        fdatanormalised = 2 * np.abs(np.power(fdatafiltered, 2))
-        return {
-            "fdata": fdata,
-            "frequency": frequency,
-            "cutteddata": cutteddata,
-            "fdatanormalised": fdatanormalised,
-        }
+        cutted_data = frequency[0 : len(frequency) // 2]
+        fdata_filtered = fdata[0 : len(fdata) // 2]
+        fdata_normalized = 2 * np.abs(np.power(fdata_filtered, 2))
+        return FourierTransformationData(
+            fdata=fdata,
+            frequency=frequency,
+            cutted_data=cutted_data,
+            fdata_normalized=fdata_normalized,
+        )
 
     @staticmethod
     def state_classification(sdnn: float, stress_index: float) -> str:
