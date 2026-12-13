@@ -126,7 +126,31 @@ def make_plots(
     sample_id: str,
     output_dir: Path,
 ) -> None:
-    """Launches all plotting functions."""
+    """Generate and save all plots for a sample.
+
+    Plotting functions and their arguments are stored as pairs in a
+    dictionary. Each key defines the plot name (str), and each value (tuple) contains
+    the plotting function (Callable) and a tuple of arguments passed to it.
+
+    Callable[..., None] represents a function that accepts an arbitrary
+    number of arguments and returns None. This common type is used
+    because plotting functions have different signatures.
+
+    tuple[Any, ...] represents an argument tuple of arbitrary length
+    whose elements can have different types, depending on the plotting
+    function.
+
+    The output path is constructed from the plot name and sample ID.
+    Each plotting function receives the output path followed by its
+    corresponding arguments.
+
+    Args:
+        plot_data: Data required to generate the plots, including
+            filtered intervals, time-domain metrics, time axis and
+            Fourier transform results.
+        sample_id: Unique sample identifier used in output filenames.
+        output_dir: Directory where the generated plots are saved.
+    """
     plot_functions: dict[
         str,
         tuple[Callable[..., None], tuple[Any, ...]],
