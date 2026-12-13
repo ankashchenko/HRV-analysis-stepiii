@@ -1,27 +1,23 @@
 """Functions to make plots."""
 
-
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
-import matplotlib
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-
-matplotlib.use("Agg")
-from pathlib import Path
-
-import matplotlib.pyplot as plt
+from constants import (
+    ACF_N_LAGS,
+    HISTOGRAM_LOWER_LIMIT,
+    HISTOGRAM_PARAMETERS,
+    HISTOGRAM_UPPER_LIMIT,
+    INTERPOLATION_STEP,
+    REFERENCE_MODE,
+)
 from matplotlib.patches import Ellipse
 from models import PlotData
 from scipy.interpolate import CubicSpline
-
-REFERENCE_MODE = 975
-HISTOGRAM_LOWER_LIMIT = 400
-HISTOGRAM_UPPER_LIMIT = 1300
-HISTOGRAM_STEP = 50
-ACF_N_LAGS = 129
-HISTOGRAM_PARAMETERS = range(HISTOGRAM_LOWER_LIMIT, HISTOGRAM_UPPER_LIMIT, HISTOGRAM_STEP)
 
 
 def draw_histogram(
@@ -99,14 +95,15 @@ def draw_pulsogram(
     time_axis: list[float],
     filtered_data_series: pd.Series,
 ) -> None:
-    """Plots pulsogram."""
-    xnew = np.arange(0, time_axis[len(time_axis) - 1], 3)
-    f2 = CubicSpline(time_axis, filtered_data_series)
-    ynew = f2(xnew)
+    """Plot interpolated RR intervals over time."""
+    interpolated_time = np.arange(0, time_axis[-1], INTERPOLATION_STEP)
+
+    spline = CubicSpline(time_axis, filtered_data_series)
+    interpolated_intervals = spline(interpolated_time)
 
     plt.figure(figsize=(20, 8))
-    plt.plot(xnew, ynew)
-    plt.scatter(xnew, ynew)
+    plt.plot(interpolated_time, interpolated_intervals)
+    plt.scatter(interpolated_time, interpolated_intervals)
     plt.title("Пульсограмма")
     plt.savefig(path)
     plt.close()

@@ -12,6 +12,10 @@ without interrupting the processing of subsequent samples.
 
 from pathlib import Path
 
+import matplotlib
+
+matplotlib.use("Agg")
+
 from data_processing import IntervalProcessing
 from metrics import (
     obtain_descriptive_metrics,
@@ -72,8 +76,8 @@ def perform_analysis(sample_id: str, file_path: Path) -> PipelineResult:
         fourier_axis.filtered_data_series
     )
 
-    spectrum_mectrics = obtain_spectrum_metrics(filtered_data)
-    print_spectrum_metrics(spectrum_mectrics)
+    spectrum_metrics = obtain_spectrum_metrics(filtered_data)
+    print_spectrum_metrics(spectrum_metrics)
 
     frequency_metrics = obtain_frequency_metrics(
         fourier_transform_results.fdata,
@@ -84,7 +88,7 @@ def perform_analysis(sample_id: str, file_path: Path) -> PipelineResult:
 
     state = IntervalProcessing.state_classification(
         descriptive_metrics.sdnn,
-        spectrum_mectrics.stress_index,
+        spectrum_metrics.stress_index,
     )
     print_state(state)
 
@@ -106,9 +110,13 @@ def perform_analysis(sample_id: str, file_path: Path) -> PipelineResult:
         sdnn=round_output_value(descriptive_metrics.sdnn),
         rmssd=round_output_value(descriptive_metrics.rmssd),
         lf_hf=round_output_value(frequency_metrics.lf_hf),
-        stress_index=round_output_value(spectrum_mectrics.stress_index),
+        stress_index=round_output_value(spectrum_metrics.stress_index),
         hurst_index=round_output_value(frequency_metrics.hurst_index),
-        state=state,
+        state=(
+            f"{state.variability}, {state.regulation}"
+            if state.regulation is not None
+            else state.variability
+        ),
     )
 
 

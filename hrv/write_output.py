@@ -5,16 +5,18 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from constants import (
+    DECIMAL_PLACES,
+    MODE_AMPLITUDE_DP,
+)
 from models import (
     DescriptiveMetrics,
     FilteringStats,
     FrequencyMetrics,
+    PhysiologicalState,
     PipelineResult,
     SpectrumMetrics,
 )
-
-DECIMAL_PLACES = 2
-MODE_AMPLITUDE_DP = 4
 
 
 def round_output_value(
@@ -58,7 +60,7 @@ def print_descriptive_metrics(descriptive_metrics: DescriptiveMetrics) -> None:
 
 def print_frequency_metrics(frequency_metrics: FrequencyMetrics) -> None:
     """Prints frequency metrics."""
-    print(frequency_metrics.all_frequencies)
+    print(round_output_value(frequency_metrics.all_frequencies))
     print("Высокочастотный диапазон: ", round_output_value(frequency_metrics.hf_all))
     print("Низкочастотный диапазон: ", round_output_value(frequency_metrics.lf_all))
     print("Очень низкочастотный диапазон: ", round_output_value(frequency_metrics.vlf_all))
@@ -76,9 +78,14 @@ def print_frequency_metrics(frequency_metrics: FrequencyMetrics) -> None:
     print("Показатель флуктуации a", round_output_value(frequency_metrics.fluctuation))
 
 
-def print_state(state: str) -> None:
-    """Prints defined state."""
-    print("Состояние: ", state)
+def print_state(state: PhysiologicalState) -> None:
+    """Print the combined physiological state classification."""
+    state_description = state.variability
+
+    if state.regulation is not None:
+        state_description += f", {state.regulation}"
+
+    print(f"Состояние:  {state_description}")
 
 
 def print_spectrum_metrics(spectrum_metrics: SpectrumMetrics) -> None:

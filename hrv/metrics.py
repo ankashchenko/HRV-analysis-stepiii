@@ -2,29 +2,24 @@
 
 import nolds
 import numpy as np
+from constants import (
+    HF_DOWN,
+    HF_UP,
+    HISTOGRAM_PARAMETERS,
+    HISTOGRAM_STEP,
+    LF_DOWN,
+    LF_UP,
+    MIN_ELEMENT_NUMBER,
+    REFERENCE_MODE,
+    ULF_UP,
+    UPF_DOWN,
+    VLF_DOWN,
+    VLF_UP,
+)
 from models import (
     DescriptiveMetrics,
     FrequencyMetrics,
     SpectrumMetrics,
-)
-
-# round and time metrics parameters
-MODE_AMPLITUDE_DP = 4
-REFERENCE_MODE = 975.00
-MIN_ELEMENT_NUMBER = 2
-
-HF_UP, HF_DOWN = 0.4, 0.15
-LF_UP, LF_DOWN = 0.15, 0.04
-VLF_UP, VLF_DOWN = 0.04, 0.015
-ULF_UP, UPF_DOWN = 0.015, 0
-
-HISTOGRAM_LOWER_LIMIT = 400
-HISTOGRAM_UPPER_LIMIT = 1300
-HISTOGRAM_STEP = 50
-HISTOGRAM_PARAMETERS = range(
-    HISTOGRAM_LOWER_LIMIT,
-    HISTOGRAM_UPPER_LIMIT,
-    HISTOGRAM_STEP,
 )
 
 

@@ -163,3 +163,11 @@ class PlotData:
     fourier_transform_results: FourierTransformationData
     time_axis: TimeAxis
     filtered_data: list[float]
+
+
+@dataclass
+class PhysiologicalState:
+    """Represent independent HRV state assessments."""
+
+    variability: str
+    regulation: str | None

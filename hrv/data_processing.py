@@ -2,22 +2,21 @@
 
 import numpy as np
 import pandas as pd
+from constants import (
+    IN_RELAXATION_THRESHOLD,
+    IN_STRAIN_THRESHOLD,
+    LOWER_RANGE,
+    RELATIVE_DEVIATION_THRESHOLD,
+    SDNN_LOW_THRESHOLD,
+    SDNN_NORMAL_THRESHOLD,
+    UPPER_RANGE,
+)
 from models import (
     FilteringStats,
     FourierTransformationData,
+    PhysiologicalState,
     TimeAxis,
 )
-
-# filtration parameters
-UPPER_RANGE = 2000
-LOWER_RANGE = 300
-RELATIVE_DEVIATION_THRESHOLD = 0.2
-
-# classification thresholds:
-SDNN_LOW_THRESHOLD = 70
-SDNN_NORMAL_THRESHOLD = 100
-IN_RELAXATION_THRESHOLD = 30
-IN_STRAIN_THRESHOLD = 35
 
 
 class IntervalProcessing:
@@ -31,16 +30,15 @@ class IntervalProcessing:
     """
 
     def __init__(self, input_data: list[float]) -> None:
-        """Initialize the LoadInterval instance.
+        """Initialize the IntervalProcessing instance.
 
         Args:
-            input_data: List of RR intervals in milliseconds.
-                Values are expected to be strings.
+            input_data: RR intervals in milliseconds.
         """
         self.input_data = input_data
 
     def filter_input(self) -> tuple[list[float], FilteringStats]:
-        """Filter RR intervals based on physiological range and relative deviation.
+        """Filter RR intervals by physiological range and relative deviation.
 
         The method removes:
             - Intervals outside the specified physiological range.
@@ -48,14 +46,15 @@ class IntervalProcessing:
             interval is greater than or equal to the specified threshold.
 
         Returns:
-            tuple[list[float], dict]: A tuple containing:
+            A tuple containing:
                 - Filtered RR intervals in milliseconds.
-                - Filtering statistics, including the number of input,
-                rejected and retained intervals.
+                - Filtering statistics, including the original number of
+                intervals, the number of removed outliers and extrasystoles,
+                and the number of retained intervals.
 
         Raises:
-            ValueError: If no intervals satisfy the physiological range criteria.
-            ValueError: If an input value cannot be converted to a number.
+            ValueError: If no intervals fall within the specified physiological
+                range.
         """
         accepted_values = [
             value for value in self.input_data if LOWER_RANGE <= value <= UPPER_RANGE
@@ -92,16 +91,16 @@ class IntervalProcessing:
             filtered_data: Filtered RR intervals in milliseconds.
 
         Returns:
-            dict: A dictionary containing:
-                time_axis: Time coordinates in seconds.
-                filtered_data_series: RR intervals as a pandas Series.
+        TimeAxis: An object containing:
+            - time_axis: Time coordinates in seconds.
+            - filtered_data_series: Filtered RR intervals as a pandas Series.
         """
         filtered_data_series = pd.DataFrame(filtered_data)[0]
         time_axis = []
-        currenttimestamp = 0
+        current_time_stamp = 0
         for record in filtered_data_series:
-            time_axis.append(currenttimestamp / 1000)
-            currenttimestamp += record
+            time_axis.append(current_time_stamp / 1000)
+            current_time_stamp += record
         return TimeAxis(
             time_axis=time_axis,
             filtered_data_series=filtered_data_series,
@@ -111,19 +110,23 @@ class IntervalProcessing:
     def fourier_transform(
         filtered_data_series: pd.Series,
     ) -> FourierTransformationData:
-        """Performs Fourier transformation of filtered intervals.
+        """Perform Fourier transformation of filtered RR intervals.
+
+        The input series is centered by subtracting its mean and scaled
+        by its maximum value before applying the discrete Fourier transform.
 
         Args:
             filtered_data_series: Filtered RR intervals in milliseconds,
                 represented as a pandas Series.
 
         Returns:
-            Tuple containing:
-                - fdata: Fourier transform coefficients.
-                - frequency: Frequency bins corresponding to Fourier coefficients.
-                - cutted_data: Positive frequency components.
-                - fdata_normalized: Normalised power spectrum of positive
-                frequency components.
+            FourierTransformationData: An object containing:
+                - fdata: Complex Fourier transform coefficients.
+                - frequency: Frequency bins corresponding to the Fourier
+                coefficients.
+                - cutted_data: First half of the frequency bins.
+                - fdata_normalized: Doubled squared magnitudes of the
+                corresponding Fourier coefficients.
         """
         fdata = np.fft.fft(
             (filtered_data_series - filtered_data_series.mean()) / filtered_data_series.max()
@@ -140,28 +143,37 @@ class IntervalProcessing:
         )
 
     @staticmethod
-    def state_classification(sdnn: float, stress_index: float) -> str:
-        """Classify the physiological state based on HRV metrics.
-
-        The classification uses SDNN and Baevsky's index of regulatory strain.
+    def state_classification(
+        sdnn: float,
+        stress_index: float,
+    ) -> PhysiologicalState:
+        """Classify HRV variability and regulatory state independently.
 
         Args:
-            sdnn: Standard deviation of NN intervals (SDNN), in milliseconds.
-            stress_index: Baevsky's index of regulatory strain
-                (conventional units).
+            sdnn: Standard deviation of NN intervals in milliseconds.
+            stress_index: Baevsky's stress index in conventional units.
 
         Returns:
-            str: Physiological state classification.
+            PhysiologicalState: An object containing:
+                - variability: HRV variability classification based on SDNN.
+                - regulation: Regulatory state based on the stress index,
+                or None if neither threshold is exceeded.
         """
         if sdnn < SDNN_LOW_THRESHOLD:
-            state = "сниженная вариабельность"
+            variability = "сниженная вариабельность"
         elif sdnn < SDNN_NORMAL_THRESHOLD:
-            state = "нормальная вариабельность"
+            variability = "нормальная вариабельность"
         else:
-            state = "повышенная вариабельность"
+            variability = "повышенная вариабельность"
 
         if stress_index > IN_STRAIN_THRESHOLD:
-            state = state + ", напряжение"
+            regulation = "напряжение"
         elif stress_index < IN_RELAXATION_THRESHOLD:
-            state = state + ", расслабление"
-        return state
+            regulation = "расслабление"
+        else:
+            regulation = None
+
+        return PhysiologicalState(
+            variability=variability,
+            regulation=regulation,
+        )
