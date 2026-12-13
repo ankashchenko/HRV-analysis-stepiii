@@ -13,11 +13,24 @@ from models import (
     SpectrumMetrics,
 )
 
+DECIMAL_PLACES = 2
 MODE_AMPLITUDE_DP = 4
 
 
-def round_output_value(value: float, DECIMAL_PLACES=2) -> float:
-    return np.round(value, DECIMAL_PLACES)
+def round_output_value(
+    value: float,
+    decimal_places: int = DECIMAL_PLACES,
+) -> float:
+    """Round a numeric value to the specified number of decimal places.
+
+    Args:
+        value: Value to round.
+        decimal_places: Number of decimal places to retain.
+
+    Returns:
+        Rounded value.
+    """
+    return float(np.round(value, decimal_places))
 
 
 def print_file_path(file_path: str | Path) -> None:

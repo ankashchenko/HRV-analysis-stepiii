@@ -8,6 +8,17 @@ import pandas as pd
 
 @dataclass
 class DescriptiveMetrics:
+    """Time-domain statistical metrics calculated from RR intervals.
+
+    Attributes:
+        mean: Mean RR interval in milliseconds.
+        sdnn: Standard deviation of RR intervals in milliseconds.
+        cv: Coefficient of variation of RR intervals in percent.
+        rmssd: Root mean square of successive RR interval differences
+            in milliseconds.
+        autocorrelation: Autocorrelation sequence of RR intervals.
+    """
+
     mean: float
     sdnn: float
     cv: float
@@ -17,6 +28,16 @@ class DescriptiveMetrics:
 
 @dataclass
 class SpectrumMetrics:
+    """Geometric and histogram-based HRV metrics.
+
+    Attributes:
+        mode_amplitude: Percentage of RR intervals in the modal histogram bin.
+        mode: Reference modal RR interval in milliseconds.
+        variation_range: Estimated variation range of RR intervals
+            in milliseconds.
+        stress_index: Baevsky's stress index.
+    """
+
     mode_amplitude: float
     mode: float
     variation_range: float
@@ -25,6 +46,22 @@ class SpectrumMetrics:
 
 @dataclass
 class FrequencyMetrics:
+    """Frequency-domain and nonlinear HRV metrics.
+
+    Attributes:
+        all_frequencies: Total spectral power across the analyzed frequency bands.
+        hf_all: Relative HF power.
+        lf_all: Relative LF power.
+        vlf_all: Relative VLF power.
+        ulf_all: Relative ULF power.
+        centralization_idx: Centralization index.
+        vagosympathetic_interaction_idx: Vagosympathetic interaction index.
+        nc_activation_idx: Subcortical nerve center activation index.
+        fluctuation: Detrended fluctuation analysis (DFA) exponent.
+        lf_hf: Ratio of LF to HF power.
+        hurst_index: Hurst exponent.
+    """
+
     all_frequencies: float
     hf_all: float
     lf_all: float
@@ -40,6 +77,15 @@ class FrequencyMetrics:
 
 @dataclass
 class FilteringStats:
+    """Statistics describing RR interval filtering.
+
+    Attributes:
+        original_length: Number of RR intervals before filtering.
+        removed_outliers: Number of outlier intervals removed.
+        removed_extrasystoles: Number of extrasystolic intervals removed.
+        filtered_length: Number of RR intervals remaining after filtering.
+    """
+
     original_length: int
     removed_outliers: int
     removed_extrasystoles: int
@@ -48,12 +94,28 @@ class FilteringStats:
 
 @dataclass
 class TimeAxis:
+    """Time-axis data associated with the filtered RR intervals.
+
+    Attributes:
+        time_axis: Time points corresponding to the RR intervals.
+        filtered_data_series: Filtered RR intervals stored as a pandas Series.
+    """
+
     time_axis: list[float]
     filtered_data_series: pd.Series
 
 
 @dataclass
 class FourierTransformationData:
+    """Results of the Fourier transformation of RR interval data.
+
+    Attributes:
+        fdata: Complex Fourier transformation coefficients.
+        frequency: Frequency bins corresponding to the Fourier coefficients.
+        cutted_data: Frequency bins retained for the analyzed spectrum.
+        fdata_normalized: Normalized spectral power values.
+    """
+
     fdata: np.ndarray
     frequency: np.ndarray
     cutted_data: np.ndarray
@@ -62,6 +124,20 @@ class FourierTransformationData:
 
 @dataclass
 class PipelineResult:
+    """Summary of HRV analysis results for a single sample.
+
+    Attributes:
+        subject: Unique sample identifier.
+        mean: Mean RR interval in milliseconds.
+        sdnn: Standard deviation of RR intervals in milliseconds.
+        rmssd: Root mean square of successive RR interval differences
+            in milliseconds.
+        lf_hf: Ratio of LF to HF power.
+        stress_index: Baevsky's stress index.
+        hurst_index: Hurst exponent.
+        state: Classified physiological state based on HRV metrics.
+    """
+
     subject: str
     mean: float
     sdnn: float
@@ -70,3 +146,20 @@ class PipelineResult:
     stress_index: float
     hurst_index: float
     state: str
+
+
+@dataclass
+class PlotData:
+    """Data required to generate HRV plots.
+
+    Attributes:
+        descriptive_metrics: Calculated time-domain metrics.
+        fourier_transform_results: Fourier transformation results.
+        time_axis: Time-axis data for filtered RR intervals.
+        filtered_data: Filtered RR intervals.
+    """
+
+    descriptive_metrics: DescriptiveMetrics
+    fourier_transform_results: FourierTransformationData
+    time_axis: TimeAxis
+    filtered_data: list[float]

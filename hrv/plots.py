@@ -1,5 +1,9 @@
 """Functions to make plots."""
 
+
+from collections.abc import Callable
+from typing import Any
+
 import matplotlib
 import numpy as np
 import pandas as pd
@@ -9,11 +13,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 from matplotlib.patches import Ellipse
-from models import (
-    DescriptiveMetrics,
-    FourierTransformationData,
-    TimeAxis,
-)
+from models import PlotData
 from scipy.interpolate import CubicSpline
 
 REFERENCE_MODE = 975
@@ -37,7 +37,7 @@ def draw_histogram(
 
 def draw_autocorrelation(
     path: Path,
-    autocorrelation: float,
+    autocorrelation: np.ndarray,
 ) -> None:
     """Plots autocorrelation graph."""
     plt.figure(figsize=(60, 30))
@@ -125,46 +125,46 @@ def draw_spectrum(
 
 
 def make_plots(
-    descriprive_metrics: DescriptiveMetrics,
-    fourier_transform_results: FourierTransformationData,
-    fourier_axis: TimeAxis,
+    plot_data: PlotData,
     sample_id: str,
-    filtered_data: list[float],
-    output_dir,
+    output_dir: Path,
 ) -> None:
     """Launches all plotting functions."""
-    plot_functions = {
+    plot_functions: dict[
+        str,
+        tuple[Callable[..., None], tuple[Any, ...]],
+    ] = {
         "hist": (
             draw_histogram,
-            (filtered_data),
+            (plot_data.filtered_data,),
         ),
         "acf": (
             draw_autocorrelation,
-            (descriprive_metrics.autocorrelation),
+            (plot_data.descriptive_metrics.autocorrelation,),
         ),
         "scatter": (
             draw_scatter,
-            (filtered_data),
+            (plot_data.filtered_data,),
         ),
         "pulsogram": (
             draw_pulsogram,
             (
-                fourier_axis.time_axis,
-                fourier_axis.filtered_data_series,
+                plot_data.time_axis.time_axis,
+                plot_data.time_axis.filtered_data_series,
             ),
         ),
         "rhythmogram": (
             draw_rhythmogram,
             (
-                fourier_axis.time_axis,
-                fourier_axis.filtered_data_series,
+                plot_data.time_axis.time_axis,
+                plot_data.time_axis.filtered_data_series,
             ),
         ),
         "spectrum": (
             draw_spectrum,
             (
-                fourier_transform_results.cutted_data,
-                fourier_transform_results.fdata_normalized,
+                plot_data.fourier_transform_results.cutted_data,
+                plot_data.fourier_transform_results.fdata_normalized,
             ),
         ),
     }

@@ -1,6 +1,5 @@
 """Interval data manipulation."""
 
-
 import numpy as np
 import pandas as pd
 from models import (
@@ -19,27 +18,6 @@ SDNN_LOW_THRESHOLD = 70
 SDNN_NORMAL_THRESHOLD = 100
 IN_RELAXATION_THRESHOLD = 30
 IN_STRAIN_THRESHOLD = 35
-
-# @dataclass
-# class FilteringStats:
-#     original_length: int
-#     removed_outliers: int
-#     removed_extrasystoles: int
-#     filtered_length: int
-
-
-# @dataclass
-# class TimeAxis:
-#     time_axis: list[float]
-#     filtered_data_series: pd.Series
-
-
-# @dataclass
-# class FourierTransformationData:
-#     fdata: np.ndarray
-#     frequency: np.ndarray
-#     cutted_data: np.ndarray
-#     fdata_normalized: np.ndarray
 
 
 class IntervalProcessing:

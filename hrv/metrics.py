@@ -1,6 +1,5 @@
 """Functions that calculate multiple metrics."""
 
-
 import nolds
 import numpy as np
 from models import (
@@ -27,38 +26,6 @@ HISTOGRAM_PARAMETERS = range(
     HISTOGRAM_UPPER_LIMIT,
     HISTOGRAM_STEP,
 )
-
-
-# @dataclass
-# class DescriptiveMetrics:
-#     mean: float
-#     sdnn: float
-#     cv: float
-#     rmssd: float
-#     autocorrelation: np.ndarray
-
-
-# @dataclass
-# class SpectrumMetrics:
-#     mode_amplitude: float
-#     mode: float
-#     variation_range: float
-#     stress_index: float
-
-
-# @dataclass
-# class FrequencyMetrics:
-#     all_frequencies: float
-#     hf_all: float
-#     lf_all: float
-#     vlf_all: float
-#     ulf_all: float
-#     centralization_idx: float
-#     vagosympathetic_interaction_idx: float
-#     nc_activation_idx: float
-#     fluctuation: float
-#     lf_hf: float
-#     hurst_index: float
 
 
 def obtain_descriptive_metrics(filtered_data: list[float]) -> DescriptiveMetrics:
@@ -135,8 +102,9 @@ def count_frequency(
     upper_range: float,
     lower_range: float,
 ) -> float:
+    """Function counts the sum of suitable preprocessed Fourier coefficients."""
     mask = (frequency >= lower_range) & (frequency < upper_range)
-    return np.sum(fourier_tr_data[mask])
+    return float(np.sum(fourier_tr_data[mask]))
 
 
 def obtain_frequency_metrics(

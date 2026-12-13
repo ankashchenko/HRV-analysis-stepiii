@@ -18,7 +18,7 @@ from metrics import (
     obtain_frequency_metrics,
     obtain_spectrum_metrics,
 )
-from models import PipelineResult
+from models import PipelineResult, PlotData
 from plots import make_plots
 from write_output import (
     print_descriptive_metrics,
@@ -88,15 +88,18 @@ def perform_analysis(sample_id: str, file_path: Path) -> PipelineResult:
     )
     print_state(state)
 
-    make_plots(
-        descriptive_metrics,
-        fourier_transform_results,
-        fourier_axis,
-        sample_id,
-        filtered_data,
-        Path(OUTPUT_DIR),
+    plot_data = PlotData(
+        descriptive_metrics=descriptive_metrics,
+        fourier_transform_results=fourier_transform_results,
+        time_axis=fourier_axis,
+        filtered_data=filtered_data,
     )
 
+    make_plots(
+        plot_data,
+        sample_id,
+        OUTPUT_DIR,
+    )
     return PipelineResult(
         subject=sample_id,
         mean=round_output_value(descriptive_metrics.mean),
